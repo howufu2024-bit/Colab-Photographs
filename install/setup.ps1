@@ -157,7 +157,7 @@ switch ($Step) {
     "login" { Step-Login }
     "key" { Step-Key }
     "shortcut" { Step-Shortcut }
-    "verify" { Step-Verify | Out-Null }
+    "verify" { if (-not (Step-Verify)) { exit 1 } }  # 失敗時結束碼 1，AI 才不會只看結束碼就誤判成功
     "all" {
         Step-Venv; Step-Login; Step-Key; Step-Shortcut
         if (Step-Verify) {

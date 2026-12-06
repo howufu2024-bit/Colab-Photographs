@@ -27,7 +27,7 @@ AI 會自己下載程式，照 [AGENTS.md](AGENTS.md) 一步一步帶你做。�
 ### 方法二：自己裝
 
 1. 下載這個專案（綠色 Code 按鈕 → Download ZIP），解壓縮到固定位置，例如 `D:\寫真產圖機`。之後不要搬動這個資料夾。
-2. 打開資料夾裡的 `install`，在空白處按右鍵「在終端機中開啟」，貼上：
+2. 打開資料夾裡的 `install`，在空白處按右鍵「在終端機中開啟」（Windows 10 是按住 Shift 再按右鍵，選「在這裡開啟 PowerShell 視窗」），貼上：
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\setup.ps1
@@ -101,7 +101,7 @@ AI 會自己下載程式，照 [AGENTS.md](AGENTS.md) 一步一步帶你做。�
 
 ## 移除
 
-1. 先登出 Colab（要在刪資料夾之前做）：在專案資料夾按右鍵「在終端機中開啟」，貼上下面這行按 Enter：
+1. 先登出 Colab（要在刪資料夾之前做）：在專案資料夾按右鍵「在終端機中開啟」（Windows 10：Shift＋右鍵「在這裡開啟 PowerShell 視窗」），貼上下面這行按 Enter：
    ```powershell
    .\.venv\Scripts\colab.exe logout
    ```
