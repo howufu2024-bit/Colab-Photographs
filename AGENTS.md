@@ -1,6 +1,8 @@
 # 給 AI 助理的安裝說明
 
-使用者把這個 repo 交給你（Claude、Codex、Antigravity 或其他 AI 程式助理），目的通常是「幫我安裝」。請照本檔帶使用者完成安裝。使用者多半不是工程師：用台灣繁體中文、一步一句、說清楚要他按哪裡。
+使用者把這個 repo 的網址（https://github.com/howufu2024-bit/Colab-Photographs）交給你（Claude Code、Codex、Antigravity 或其他能在使用者電腦上執行指令的 AI 程式助理），目的通常是「幫我安裝」。請照本檔帶使用者完成安裝，**從下載程式開始都由你做**，使用者不用自己下載 ZIP。使用者多半不是工程師：用台灣繁體中文、一步一句、說清楚要他按哪裡。
+
+如果你是不能在使用者電腦上執行指令的聊天介面（例如網頁版的對話），請直接告訴使用者：要改用 Claude Code、Codex 或 Antigravity 這類能操作電腦的 AI 助理，或照 README「方法二：自己裝」。
 
 ## 規則
 
@@ -13,7 +15,24 @@
 
 ## 步驟
 
-在 repo 根目錄執行（PowerShell）：
+0. 取得程式（使用者只給網址時，由你代為下載）：
+   - 位置：預設 `D:\寫真產圖機`；沒有 D 槽就用 `C:\寫真產圖機`。先問使用者要不要用這個位置。不要放在桌面、下載或暫存資料夾。
+   - 已經有這個資料夾：如果裡面有 `.git`，執行 `git -C <位置> pull` 更新；否則請使用者確認可以覆蓋後再下載。
+   - 電腦有 git（`git --version` 有回應）：
+     ```powershell
+     git clone https://github.com/howufu2024-bit/Colab-Photographs.git "D:\寫真產圖機"
+     ```
+   - 沒有 git：用 PowerShell 下載 ZIP 解壓縮（不用另外裝 git）：
+     ```powershell
+     $dst = "D:\寫真產圖機"; $zip = Join-Path $env:TEMP "Colab-Photographs.zip"; $tmp = Join-Path $env:TEMP "Colab-Photographs-unzip"
+     Invoke-WebRequest -UseBasicParsing https://github.com/howufu2024-bit/Colab-Photographs/archive/refs/heads/main.zip -OutFile $zip
+     Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+     Move-Item -LiteralPath (Join-Path $tmp "Colab-Photographs-main") $dst
+     Remove-Item -LiteralPath $zip, $tmp -Recurse -Force
+     ```
+   - 之後的指令都在這個資料夾（repo 根目錄）執行。
+
+以下在 repo 根目錄執行（PowerShell）：
 
 1. 檢查 Python：
    ```powershell

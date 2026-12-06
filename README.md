@@ -16,7 +16,13 @@
 
 ### 方法一：請 AI 助理幫你裝（推薦）
 
-把這個 GitHub 網址（https://github.com/howufu2024-bit/Colab-Photographs）貼給 Claude、Codex、Antigravity 等 AI 程式助理，說「幫我安裝這個」。AI 會照 [AGENTS.md](AGENTS.md) 一步一步帶你做，遇到要你本人操作的地方（登入 Google、複製授權碼、貼 Civitai Key）會停下來教你。
+打開能操作你電腦的 AI 程式助理（Claude Code、Codex、Antigravity 等；網頁版的聊天對話不能裝），貼上這段話：
+
+```
+幫我安裝 https://github.com/howufu2024-bit/Colab-Photographs
+```
+
+AI 會自己下載程式，照 [AGENTS.md](AGENTS.md) 一步一步帶你做。你不用自己下載 ZIP。遇到要你本人操作的地方（登入 Google、複製授權碼、貼 Civitai Key），AI 會停下來教你。
 
 ### 方法二：自己裝
 
