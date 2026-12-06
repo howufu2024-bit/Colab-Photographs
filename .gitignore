@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+app/icon.ico
+*.log
+docs/實測圖/
+docs/教學截圖/
+# 備份檔（2026-12-06）
+*.bak-*
+*-bak-*
+# 本機測試暫存
+tests/ui/*.png
+# 內部工作紀錄（含站長花費與內部決策），不公開（2026-12-07）
+docs/交付-*.md
+docs/待批-*.md

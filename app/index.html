@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寫真產圖機</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --card2: #1f232c; --line: #2b303b; --input: #0c0e12;
+    --text: #e8eaf0; --sub: #9aa3b2; --primary: #6C4EE6; --primary2: #5A3DD0; /* 取自新 Logo 的霓虹紫（2026-12-06 C4），白字對比約 5.4 */
+    --ok: #5AC8A5; --err: #F06292; --warn: #FFB74D; --info: #4FC3F7; --shadow: 0 6px 24px rgba(0,0,0,.25);
+    --r8: 8px; --r12: 12px;
+  }
+  html.light {
+    --bg: #F5F7FA; --card: #FFFFFF; --card2: #eef1f6; --line: #dde2ea; --input: #ffffff;
+    --text: #333333; --sub: #666666; --shadow: 0 6px 24px rgba(30,40,60,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 Inter, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
+  a { color: var(--primary); }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 16px; overflow-wrap: anywhere; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; color: var(--sub); }
+  .chip b { color: var(--text); font-weight: 600; }
+  .chip.ok b { color: var(--ok); } .chip.bad b { color: var(--err); } .chip.warn b { color: var(--warn); }
+  .banner { border-radius: var(--r12); padding: 12px 16px; margin-bottom: 12px; font-size: 15px; display: flex; gap: 12px;
+    align-items: flex-start; justify-content: space-between; flex-wrap: wrap; white-space: pre-line; }
+  .banner.warn { background: rgba(255,183,77,.12); border: 1px solid rgba(255,183,77,.55); }
+  .banner.ok { background: rgba(90,200,165,.10); border: 1px solid rgba(90,200,165,.45); }
+  .banner.err { background: rgba(240,98,146,.12); border: 1px solid rgba(240,98,146,.55); }
+  .banner.info { background: rgba(79,195,247,.10); border: 1px solid rgba(79,195,247,.45); }
+  .banner .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .grid2 > * { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r12); padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+  textarea, input[type=text], input[type=password], input[type=number], select {
+    background: var(--input); color: var(--text); border: 1px solid var(--line); border-radius: var(--r8); padding: 8px 10px; font: inherit; }
+  textarea { width: 100%; min-height: 240px; resize: vertical; padding: 12px; font-size: 15px; }
+  textarea:focus, select:focus, input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r8); overflow: hidden; }
+  .seg button { background: var(--card2); color: var(--sub); border: 0; padding: 8px 14px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--primary); color: #fff; }
+  .countbox { display: flex; align-items: stretch; gap: 6px; }
+  .count-custom { width: 76px; }
+  #hist { flex: 1 1 160px; width: 0; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+  .count-custom.on { outline: 2px solid var(--primary); }
+  .btn { background: var(--primary); color: #fff; border: 0; border-radius: var(--r8); padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--primary2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+  .btn.ghost:hover { background: var(--card2); }
+  .btn.danger { background: var(--err); }
+  .btn.small { padding: 6px 12px; font-size: 14px; }
+  .hint { font-size: 13px; color: var(--sub); margin-top: 8px; }
+  .hint code { background: var(--card2); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+  .est { margin-top: 12px; font-size: 14px; color: var(--sub); }
+  .est b { color: var(--info); }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .steps span { flex: 1; min-width: 70px; text-align: center; font-size: 13px; padding: 6px 4px; border-radius: var(--r8); background: var(--card2); color: var(--sub); border: 1px solid var(--line); }
+  .steps span.on { background: rgba(79,195,247,.18); color: var(--info); border-color: rgba(79,195,247,.5); font-weight: 600; }
+  .steps span.done { color: var(--ok); }
+  .bar { height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--info)); transition: width .4s; }
+  .now { font-size: 15px; }
+  .now .p { color: var(--sub); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .jobs { list-style: none; padding: 0; margin: 12px 0 0; max-height: 260px; overflow: auto; }
+  .jobs li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .jobs li .t { flex: 1; min-width: 0; color: var(--sub); }
+  .jobs li .t span.pp { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jobs li .e { color: var(--err); display: block; }
+  .tag { flex: none; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+  .tag.queued { background: var(--card2); color: var(--sub); }
+  .tag.running { background: rgba(79,195,247,.18); color: var(--info); }
+  .tag.done { background: rgba(90,200,165,.18); color: var(--ok); }
+  .tag.error { background: rgba(240,98,146,.18); color: var(--err); }
+  .tag.canceled { background: var(--card2); color: var(--sub); }
+  .logbox { max-height: 220px; overflow: auto; font: 12px/1.5 Consolas, "Noto Sans TC", monospace; background: var(--input); border: 1px solid var(--line);
+    border-radius: var(--r8); padding: 8px; margin-top: 8px; white-space: pre-wrap; }
+  .logbox .error { color: var(--err); }
+  .gal-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+  .tile { background: var(--card2); border: 1px solid var(--line); border-radius: var(--r12); overflow: hidden; display: flex; flex-direction: column; }
+  .tile .imgbox { aspect-ratio: 2/3; background: var(--input); cursor: zoom-in; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .meta { padding: 8px 10px 10px; font-size: 12px; color: var(--sub); }
+  .tile .meta .m { color: var(--info); font-weight: 600; }
+  .tile .pr { color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 6px; cursor: pointer; }
+  .tile .pr.open { -webkit-line-clamp: unset; display: block; }
+  .tile .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tile .acts button, .tile .acts a { font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: transparent;
+    color: var(--text); cursor: pointer; text-decoration: none; }
+  .tile .acts button.del { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, var(--line)); }
+  .tile .imgbox { position: relative; }
+  .tile .pick { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+    background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; }
+  .gallery.sel .tile .pick { display: flex; }
+  .gallery.sel .tile .imgbox { cursor: pointer; }
+  .tile.picked { border-color: var(--err); box-shadow: 0 0 0 2px var(--err); }
+  .tile.picked .pick { background: var(--err); border-color: var(--err); }
+  .selbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .lb { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; }
+  .lb.on { display: flex; }
+  .lb img { max-width: 96vw; max-height: 94vh; object-fit: contain; }
+  dialog { border: 1px solid var(--line); border-radius: var(--r12); background: var(--card); color: var(--text); width: min(720px, 94vw); padding: 0; box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog .dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  dialog .db { padding: 8px 18px 18px; max-height: 76vh; overflow: auto; }
+  dialog section { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  dialog section:last-child { border-bottom: 0; }
+  dialog h3 { font-size: 15px; margin: 0 0 8px; }
+  .cm { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 14px; }
+  .cm .u { flex: 1; min-width: 0; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toast { position: fixed; right: 16px; bottom: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r8); padding: 10px 14px;
+    box-shadow: var(--shadow); z-index: 60; display: none; max-width: 360px; }
+  .toast.on { display: block; }
+  footer { text-align: center; color: var(--sub); font-size: 13px; padding: 24px 0 32px; }
+  .hide { display: none !important; }
+  @media (max-width: 860px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .row > *, .row .btn, .row select, .row label.f { width: 100%; }
+    .seg { width: 100%; } .seg button { flex: 1; }
+    header .chips { width: 100%; }
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="brand"><img src="/logo.png" alt="" width="44" height="44">寫真產圖機</h1>
+    <div class="chips">
+      <span class="chip" id="cBal">Colab 餘額 <b>讀取中</b></span>
+      <span class="chip" id="cSpent">本次已花 <b>0</b> 單元</span>
+      <span class="chip" id="cMachine">Colab <b>未開機</b></span>
+      <span class="chip" id="cDrive">雲端硬碟 <b>未連接</b></span>
+      <button class="btn ghost small" id="bTheme" type="button"></button>
+      <button class="btn ghost small" id="bSettings" type="button">設定</button>
+      <button class="btn ghost small" id="bQuit" type="button">結束程式</button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>提示詞</h2>
+        <textarea id="prompt" placeholder="一組提示詞一段，段與段之間空一行（或單獨一行 ---）。&#10;&#10;例：&#10;A 25-year-old Korean woman in a beige trench coat, standing on a Seoul street at golden hour, natural light, 50mm photo&#10;&#10;A 23-year-old Japanese woman reading in a cozy cafe by the window, soft morning light, film photo"></textarea>
+        <div class="hint">目前偵測到 <b id="nGroups">0</b> 組。單組可加 <code>--ar 16:9</code> 指定比例。一次最多 100 組。</div>
+        <div class="row">
+          <label class="f">每組張數
+            <span class="countbox"><span class="seg" id="segCount"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></span>
+            <input type="number" id="countCustom" class="count-custom" min="1" max="20" step="1" placeholder="自訂" title="自訂張數，1 到 20"></span>
+          </label>
+          <label class="f">比例 <select id="aspect"></select></label>
+          <label class="f">模型 <select id="model"></select></label>
+          <label class="f">GPU
+            <select id="gpu">
+              <option value="L4_THEN_T4">先搶 L4，搶不到改 T4</option>
+              <option value="L4">只用 L4</option>
+              <option value="T4">只用 T4</option>
+            </select>
+          </label>
+        </div>
+        <div class="est" id="est"></div>
+        <div class="row">
+          <button class="btn" id="bGo" type="button">開始產圖</button>
+          <select id="hist" title="之前送出過的提示詞"><option value="">提示詞歷史</option></select>
+          <button class="btn ghost small" id="bClear" type="button">清空</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>進度</h2>
+        <div class="steps" id="steps">
+          <span data-s="starting">開機</span><span data-s="drive_auth">雲端硬碟</span><span data-s="setup">建置</span><span data-s="generating">產圖</span><span data-s="ready">閒置</span><span data-s="off">已關機</span>
+        </div>
+        <div class="now" id="now">尚未開始。按「開始產圖」後會自動開 Colab 機器。</div>
+        <div class="bar"><i id="barI"></i></div>
+        <div class="hint" id="nowSub"></div>
+        <div class="row">
+          <button class="btn danger small" id="bInt" type="button" title="只停掉正在產的這組，排隊的照跑；已做好的圖會保留">中斷這組</button>
+          <button class="btn danger small" id="bIntAll" type="button" title="停掉正在產的這組，並取消所有排隊的；已做好的圖會保留，機器不關">全部停止</button>
+          <button class="btn ghost small" id="bCancel" type="button">取消排隊中的</button>
+          <button class="btn ghost small" id="bStop" type="button">關閉 Colab</button>
+        </div>
+        <ul class="jobs" id="jobs"></ul>
+        <details>
+          <summary class="hint" style="cursor:pointer">詳細紀錄</summary>
+          <div class="logbox" id="logbox"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="gal-head">
+      <h2 style="margin:0">相簿（<span id="nImg">0</span> 張）</h2>
+      <div class="chips" id="galTools">
+        <span class="hint" id="outDir" style="margin:0"></span>
+        <button class="btn ghost small" id="bFolder" type="button">開啟資料夾</button>
+        <button class="btn ghost small" id="bSel" type="button">選取多張</button>
+      </div>
+      <div class="selbar hide" id="selBar">
+        <span>已選 <b id="nSel">0</b> 張</span>
+        <button class="btn ghost small" id="bSelAll" type="button">全選目前顯示的</button>
+        <button class="btn small" id="bSelDel" type="button" style="background:var(--err);border-color:var(--err)">刪除選取的</button>
+        <button class="btn ghost small" id="bSelCancel" type="button">取消</button>
+      </div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    <div class="row"><button class="btn ghost small hide" id="bMore" type="button">顯示更多</button></div>
+  </div>
+
+  <footer>圖片存在你的電腦與你自己的雲端硬碟；Colab 機器做完會自動關閉。以後只要點桌面捷徑「寫真產圖機」就會開啟這個網頁。<br>©2026 <a href="https://huobest.com/" target="_blank" rel="noopener">霍家私塾</a></footer>
+</div>
+
+<div class="lb" id="lb"><img id="lbImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<dialog id="dlg">
+  <div class="dh"><b>設定</b><button class="btn ghost small" type="button" id="bClose">關閉</button></div>
+  <div class="db">
+    <section>
+      <h3>Civitai Key</h3>
+      <div class="hint" style="margin-top:0">有 Key 才能用 Moody V7 Global、Moody V7、萌妹版。到 <a href="https://civitai.com/user/account" target="_blank" rel="noopener">Civitai 帳號設定</a> 最下方「API Keys」按「Add API key」產生後貼上。Key 只存在這台電腦。</div>
+      <div class="row">
+        <input type="password" id="key" placeholder="貼上 Civitai Key" style="flex:1;min-width:220px" autocomplete="off">
+        <button class="btn small" id="bKeySave" type="button">儲存</button>
+        <button class="btn ghost small" id="bKeyDel" type="button">刪除</button>
+      </div>
+      <div class="hint" id="keyState"></div>
+    </section>
+    <section>
+      <h3>自訂模型</h3>
+      <div class="hint" style="margin-top:0">只支援 Z-Image Turbo（ZIT）架構的主模型檔（.safetensors）。Civitai：在模型頁的下載按鈕按右鍵「複製連結」；Hugging Face：檔案的「download」連結。</div>
+      <div id="customList"></div>
+      <div class="row">
+        <input type="text" id="cmLabel" placeholder="名稱，例如：我的寫實模型" style="width:200px">
+        <input type="text" id="cmUrl" placeholder="https://civitai.com/api/download/models/數字" style="flex:1;min-width:220px">
+        <button class="btn small" id="bCmAdd" type="button">加入</button>
+      </div>
+    </section>
+    <section>
+      <h3>省錢與存檔</h3>
+      <div class="row">
+        <label class="f">做完後閒置幾分鐘自動關 Colab <input type="number" id="idle" min="1" max="30" style="width:120px"></label>
+        <label class="f">餘額低於幾單元就不開機 <input type="number" id="low" min="0" max="1000" style="width:120px"></label>
+        <label class="f">存到雲端硬碟
+          <select id="drive"><option value="1">要（每次開機要按一次允許）</option><option value="0">不要，只存電腦</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="f" style="flex:1">電腦上的存檔資料夾 <input type="text" id="outdir" style="width:100%"></label>
+        <button class="btn small" id="bSaveMisc" type="button">儲存</button>
+      </div>
+    </section>
+    <section>
+      <div class="hint" id="ver" style="margin:0"></div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const S = { status: null, settings: null, models: [], images: [], shown: 60, imgCount: -1, count: 1 };
+
+function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-TC": "1" }, body: JSON.stringify(body) };
+  return fetch(path, opt).then(async (r) => {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404 && j.error === "not found") throw new Error("這個功能要重開程式才能用：按「結束程式」，再點兩下桌面的「寫真產圖機」");
+    if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    return j;
+  });
+}
+function busy(b, text) { for (const x of b.parentElement.querySelectorAll("button, a")) { x.disabled = true; x.style.pointerEvents = "none"; x.style.opacity = ".55"; } b.textContent = text; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 4500); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function mmss(s) { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60); return m ? `${m} 分 ${s % 60} 秒` : `${s} 秒`; }
+function groupsOf(text) {
+  const out = []; let cur = [];
+  for (const line of String(text || "").replace(/\r\n/g, "\n").split("\n")) {
+    const s = line.trim();
+    if (!s || /^-{3,}$/.test(s)) { if (cur.length) { out.push(cur.join(" ")); cur = []; } continue; }
+    cur.push(s);
+  }
+  if (cur.length) out.push(cur.join(" "));
+  return out;
+}
+
+// ---------- 主題 ----------
+function applyTheme(t) {
+  document.documentElement.classList.toggle("light", t === "light");
+  $("bTheme").textContent = t === "light" ? "☾ 暗色" : "☼ 亮色";
+  localStorage.setItem("tc_theme", t);
+}
+$("bTheme").onclick = () => applyTheme(document.documentElement.classList.contains("light") ? "dark" : "light");
+applyTheme(localStorage.getItem("tc_theme") || "dark");
+
+// ---------- 設定 ----------
+function fillModels() {
+  const sel = $("model"); sel.innerHTML = "";
+  const hasKey = S.settings && S.settings.has_key;
+  for (const m of S.models) {
+    const o = el("option", "", m.label + (m.needs_key && !hasKey ? "（需 Civitai Key）" : ""));
+    o.value = m.key; if (m.needs_key && !hasKey) o.disabled = true;
+    sel.appendChild(o);
+  }
+  sel.value = S.settings.model;
+  const list = $("customList"); list.innerHTML = "";
+  for (const m of S.models.filter((x) => x.custom)) {
+    const row = el("div", "cm"); row.appendChild(el("span", "", m.label)); row.appendChild(el("span", "u", m.url));
+    const b = el("button", "btn ghost small", "刪除"); b.type = "button";
+    b.onclick = () => api("/api/models/custom/delete", { key: m.key }).then((j) => { S.models = j.models; S.settings = j.settings; fillModels(); toast("已刪除"); });
+    row.appendChild(b); list.appendChild(row);
+  }
+  if (!list.children.length) list.appendChild(el("div", "hint", "還沒有自訂模型"));
+}
+function fillSettings() {
+  const st = S.settings;
+  $("gpu").value = st.gpu_mode; $("aspect").value = st.aspect; setCount(st.count || 1);
+  $("idle").value = st.idle_minutes; $("low").value = st.low_balance; $("drive").value = st.save_drive ? "1" : "0"; $("outdir").value = st.out_dir;
+  $("keyState").textContent = st.has_key ? `已儲存 Key（結尾 ${st.key_tail || "****"}）` : "尚未設定 Key：模型會自動用官方 Z-Image Turbo（L4 時用 MiniMax-H3）";
+  fillModels(); updateEst();
+}
+function loadSettings() {
+  return api("/api/settings").then((j) => {
+    S.settings = j.settings; S.models = j.models;
+    const a = $("aspect"); a.innerHTML = ""; for (const x of j.aspects) { const o = el("option", "", x); o.value = x; a.appendChild(o); }
+    fillSettings();
+  });
+}
+function saveSetting(obj, msg) {
+  return api("/api/settings", obj).then((j) => { S.settings = j.settings; S.models = j.models; fillSettings(); if (msg) toast(msg); poll(); })
+    .catch((e) => toast(e.message));
+}
+$("model").onchange = () => saveSetting({ model: $("model").value }, S.status && S.status.machine ? "模型已切換，下一組開始使用（第一次用要先下載）" : "");
+$("gpu").onchange = () => saveSetting({ gpu_mode: $("gpu").value }, S.status && S.status.machine ? "GPU 設定在下次開機時生效" : "");
+$("aspect").onchange = () => saveSetting({ aspect: $("aspect").value });
+const MAX_COUNT = 20;
+function setCount(n) {
+  S.count = n;
+  for (const b of $("segCount").children) b.classList.toggle("on", +b.dataset.v === n);
+  const c = $("countCustom");
+  if (n > 4) { c.value = n; c.classList.add("on"); } else if (document.activeElement !== c) { c.value = ""; c.classList.remove("on"); }
+  updateEst();
+}
+for (const b of $("segCount").children) b.onclick = () => { setCount(+b.dataset.v); saveSetting({ count: S.count }); };
+$("countCustom").onchange = () => {
+  const c = $("countCustom"); const n = Math.round(+c.value);
+  if (!c.value) return setCount(S.count);
+  if (!(n >= 1 && n <= MAX_COUNT)) { c.value = ""; toast(`自訂張數請填 1 到 ${MAX_COUNT}`); return setCount(S.count); }
+  setCount(n); saveSetting({ count: n });
+};
+$("bSettings").onclick = () => $("dlg").showModal();
+$("bClose").onclick = () => $("dlg").close();
+$("bKeySave").onclick = () => { const k = $("key").value.trim(); if (!k) return toast("請先貼上 Key"); saveSetting({ civitai_key: k }, "Key 已儲存在這台電腦").then(() => { $("key").value = ""; }); };
+$("bKeyDel").onclick = () => { if (confirm("刪除這台電腦上的 Civitai Key？")) saveSetting({ civitai_key: "" }, "Key 已刪除"); };
+$("bCmAdd").onclick = () => api("/api/models/custom", { label: $("cmLabel").value, url: $("cmUrl").value })
+  .then((j) => { S.models = j.models; $("cmLabel").value = ""; $("cmUrl").value = ""; fillModels(); toast("已加入，可在「模型」選單選用"); })
+  .catch((e) => toast(e.message));
+$("bSaveMisc").onclick = () => saveSetting({ idle_minutes: +$("idle").value, low_balance: +$("low").value, save_drive: $("drive").value === "1", out_dir: $("outdir").value }, "已儲存")
+  .then(loadImages);
+
+// ---------- 送出 ----------
+$("prompt").addEventListener("input", () => { $("nGroups").textContent = groupsOf($("prompt").value).length; updateEst(); });
+$("bClear").onclick = () => { $("prompt").value = ""; $("prompt").dispatchEvent(new Event("input")); };
+$("hist").onchange = () => { const v = $("hist").value; if (v) { $("prompt").value = v; $("prompt").dispatchEvent(new Event("input")); } $("hist").value = ""; };
+function loadHistory() {
+  api("/api/history").then((j) => {
+    const h = $("hist"); h.innerHTML = ""; h.appendChild(el("option", "", "提示詞歷史"));
+    h.firstChild.value = "";
+    for (const x of j.history) { const o = el("option", "", `${x.t.slice(5, 16)}　${x.text.slice(0, 40)}`); o.value = x.text; h.appendChild(o); }
+  }).catch(() => {});
+}
+$("bGo").onclick = () => {
+  const text = $("prompt").value;
+  if (!groupsOf(text).length) return toast("請先輸入提示詞");
+  $("bGo").disabled = true;
+  api("/api/jobs", { text, count: S.count, aspect: $("aspect").value })
+    .then((j) => { toast(`已送出 ${j.groups} 組`); loadHistory(); poll(); })
+    .catch((e) => { alertBox(e.message); })
+    .finally(() => { $("bGo").disabled = false; });
+};
+let errBox = null;
+function alertBox(msg) { errBox = msg; renderBanners(); }
+
+function updateEst() {
+  const st = S.status; const n = groupsOf($("prompt").value).length;
+  const box = $("est");
+  if (!n) { box.innerHTML = ""; return; }
+  const imgs = n * S.count;
+  // 預估的基準由伺服器算（依模型分別估下載時間，有實測值就用實測值），網頁只負責乘上張數
+  const b = st && st.est_base;
+  if (!b) { box.innerHTML = ""; return; }
+  const secs = imgs * b.per_image + b.setup_secs;
+  const units = (secs + b.idle_secs) * b.rate / 3600;
+  const what = !b.setup_secs ? "" : (st.machine ? "，含換模型" : "，含開機與建置") + (b.dl_secs ? `、下載模型約 ${Math.max(1, Math.round(b.dl_secs / 60))} 分鐘` : "");
+  box.innerHTML = "";
+  box.append(`這次 ${n} 組、${imgs} 張，預估 `, el("b", "", mmss(secs)), `、約 `, el("b", "", units.toFixed(2)), ` 單元`,
+    `（${b.gpu}${what}，含做完後閒置 ${b.idle_secs / 60} 分鐘；預估值，實際以 Colab 為準）`);
+}
+
+// ---------- 狀態 ----------
+const PHASE_ORDER = ["starting", "drive_auth", "setup", "generating", "ready", "off"];
+let bannerSig = "";
+function renderBanners() {
+  const st = S.status; const box = $("banners");
+  // 內容沒變就不重畫，避免使用者按按鈕的瞬間按鈕被換掉
+  const sig = JSON.stringify([errBox, st && st.mock, st && st.drive, st && st.alerts, st && st.quit_mode, st && st.orphans, st && st.usage && st.usage.balance, S.settings && S.settings.low_balance, st && st.save_drive, st && !!st.machine]);
+  if (sig === bannerSig) return;
+  bannerSig = sig; box.innerHTML = "";
+  const add = (cls, text, acts) => { const b = el("div", "banner " + cls); b.appendChild(el("div", "", text)); if (acts) { const a = el("div", "acts"); acts.forEach((x) => a.appendChild(x)); b.appendChild(a); } box.appendChild(b); };
+  const btn = (t, cls, fn) => { const b = el("button", "btn small " + (cls || ""), t); b.type = "button"; b.onclick = fn; return b; };
+  if (errBox) add("err", errBox, [btn("知道了", "ghost", () => { errBox = null; renderBanners(); })]);
+  if (!st) return;
+  if (st.mock) add("info", "模擬模式：不會連 Colab，也不花運算單元，圖是程式畫的色塊。");
+  if (st.drive.state === "auth") {
+    const a = el("a", "btn small", "開啟 Google 授權頁"); a.href = st.drive.url; a.target = "_blank"; a.rel = "noopener";
+    add("warn", "雲端硬碟需要授權：點「開啟 Google 授權頁」，選你的 Google 帳號，按「允許」（每次開機都要按一次）。按完回到這裡按「我已允許」。機器同時在背景安裝與下載模型，不用急。",
+      [a, btn("我已允許", "", (e) => { busy(e.target, "確認中…"); api("/api/drive/continue", {}).then(poll); }), btn("這次略過（只存電腦）", "ghost", (e) => { busy(e.target, "略過中…"); api("/api/drive/skip", {}).then(poll); })]);
+  }
+  if (st.machine && !st.machine.drive && ["failed", "skipped"].includes(st.drive.state) && !st.quit_mode && st.save_drive !== false)
+    add("warn", `${st.drive.msg}。要補存到雲端硬碟，可以按「重新連接雲端硬碟」，接上後之後產的圖都會存進去。`,
+      [btn("重新連接雲端硬碟", "", (e) => { busy(e.target, "排入中…"); api("/api/drive/retry", {}).then(poll).catch((er) => { toast(er.message); bannerSig = ""; renderBanners(); }); })]);
+  if (["waiting", "verifying"].includes(st.drive.state) && st.drive.msg) add("info", st.drive.msg);
+  for (const al of st.alerts) add("err", `${al.t.slice(11)}　${al.text}`, [btn("關閉", "ghost", () => api("/api/alerts/dismiss", { id: al.id }).then(poll))]);
+  if (st.orphans && st.orphans.length) {
+    const a = el("a", "btn small", "開啟 Colab 管理頁"); a.href = "https://colab.research.google.com/"; a.target = "_blank"; a.rel = "noopener";
+    add("err", `Colab 機器 ${st.orphans.join("、")} 還沒確認關閉，程式每 30 秒重試；確認關閉前程式不會結束。也可以到 Colab 右上角「管理工作階段」手動終止。`, [a]);
+  }
+  if (st.quit_mode === "graceful") add("info", "網頁曾關閉：正在做完剩下的工作，之後會關閉 Colab 並結束程式。按任何按鈕或保持此頁開著即可取消。");
+  if (st.quit_mode === "force") add("info", "正在關閉 Colab 並結束程式，可以關掉這個分頁了。");
+  const low = S.settings ? S.settings.low_balance : 0;
+  if (st.usage && st.usage.balance !== undefined && st.usage.balance < low) add("warn", `Colab 餘額只剩 ${st.usage.balance.toFixed(1)} 單元，低於設定的下限 ${low}，不會開機。`);
+}
+function render(st) {
+  S.status = st;
+  const u = st.usage || {};
+  $("cBal").className = "chip " + (u.balance === undefined ? "" : (u.balance < (S.settings ? S.settings.low_balance : 0) ? "bad" : "ok"));
+  $("cBal").innerHTML = ""; $("cBal").append("Colab 餘額 ", el("b", "", u.balance === undefined ? (u.error ? "讀不到" : "讀取中") : `${u.balance.toFixed(2)} 單元`));
+  if (u.rate) $("cBal").append(`（每小時 ${u.rate}）`);
+  $("cSpent").innerHTML = ""; $("cSpent").append("本次已花 ", el("b", "", (st.session_spent || 0).toFixed(2)), " 單元");
+  const m = st.machine;
+  $("cMachine").className = "chip " + (m ? "ok" : "");
+  $("cMachine").innerHTML = ""; $("cMachine").append("Colab ", el("b", "", m ? `${m.gpu}${m.label ? "・" + m.label : ""}，已開 ${mmss(m.up_secs)}` : "未開機"));
+  const d = st.drive;
+  const dText = { off: "未連接", waiting: "連接中", auth: "等你按允許", verifying: "確認授權中", ok: "已連接", failed: "沒接上", skipped: "這次略過" }[d.state] || d.state;
+  $("cDrive").className = "chip " + ({ ok: "ok", failed: "bad", auth: "warn", verifying: "warn" }[d.state] || "");
+  $("cDrive").innerHTML = ""; $("cDrive").append("雲端硬碟 ", el("b", "", dText));
+  // 階段
+  const idx = PHASE_ORDER.indexOf(st.phase);
+  for (const s of $("steps").children) {
+    const i = PHASE_ORDER.indexOf(s.dataset.s);
+    s.className = s.dataset.s === st.phase ? "on" : (idx > 0 && i < idx && idx < 4 ? "done" : "");
+  }
+  const q = st.queue;
+  let text = st.phase_text;
+  if (st.stage_secs !== null && st.phase === "setup") text += `（已 ${mmss(st.stage_secs)}）`;
+  $("now").textContent = text;
+  let sub = "";
+  if (q.running) {
+    sub = `第 ${q.running.index}/${q.running.total} 組，已 ${mmss(q.running.elapsed)}：${q.running.prompt}`;
+    if (q.running.note) sub += `\n注意：${q.running.note}`;
+  } else if (st.idle_left !== null && st.idle_left !== undefined && m) {
+    sub = `沒有工作了，${mmss(st.idle_left)} 後自動關閉 Colab；這段時間送出新的提示詞會直接接著做，不用重新開機。`;
+  } else if (!m && q.batch_total && q.active === 0) {
+    sub = `上一批完成 ${q.batch_finished - q.batch_errors}/${q.batch_total} 組` + (q.batch_errors ? `，${q.batch_errors} 組失敗（原因見下方清單）` : "");
+  }
+  $("nowSub").textContent = sub; $("nowSub").style.whiteSpace = "pre-line";
+  $("barI").style.width = q.batch_total ? (100 * q.batch_finished / q.batch_total) + "%" : "0";
+  $("bCancel").disabled = !st.jobs.some((j) => j.status === "queued");
+  const runJob = st.jobs.find((j) => j.status === "running");
+  const canInt = st.phase === "generating" && runJob && runJob.note !== "中斷中…";
+  $("bInt").disabled = !canInt;
+  $("bIntAll").disabled = !canInt && !st.jobs.some((j) => j.status === "queued");
+  // 開機中（申請 GPU 排隊時還沒有機器）也能按，按了就放棄開機
+  $("bStop").disabled = !(m || st.phase === "starting") || st.phase === "stopping";
+  $("bStop").textContent = st.phase === "starting" ? "放棄開機" : "關閉 Colab";
+  // 工作清單
+  const ul = $("jobs"); ul.innerHTML = "";
+  const tagText = { queued: "排隊", running: "進行中", done: "完成", error: "失敗", canceled: "已取消" };
+  for (const j of st.jobs.slice().reverse().slice(0, 60)) {
+    const li = el("li"); li.appendChild(el("span", "tag " + j.status, tagText[j.status] || j.status));
+    const t = el("span", "t"); t.appendChild(el("span", "pp", `#${j.index}/${j.total}　${j.prompt}`));
+    if (j.status === "done") t.appendChild(el("span", "", `${j.done_images} 張，${mmss(j.elapsed)}`));
+    if (j.error) t.appendChild(el("span", "e", j.error));
+    li.appendChild(t); ul.appendChild(li);
+  }
+  // 紀錄
+  const lb = $("logbox"); const atBottom = lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 8; lb.innerHTML = "";
+  for (const l of st.logs) { const d2 = el("div", l.level === "error" ? "error" : "", `${l.t.slice(11)}  ${l.text}`); lb.appendChild(d2); }
+  if (atBottom) lb.scrollTop = lb.scrollHeight;
+  $("outDir").textContent = st.out_dir; $("nImg").textContent = st.image_count;
+  $("ver").textContent = `版本 ${st.version}　設定與紀錄存在 %APPDATA%\\TianCaiColab`;
+  if (st.image_count !== S.imgCount) { S.imgCount = st.image_count; loadImages(); }
+  renderBanners(); updateEst();
+}
+let pollTimer = null;
+function poll() {
+  clearTimeout(pollTimer);
+  return api("/api/status").then((st) => { render(st); pollTimer = setTimeout(poll, st.phase === "off" && !st.queue.active ? 4000 : 1500); })
+    .catch(() => { $("now").textContent = "連不到本機服務：程式可能已結束。請重新點桌面捷徑「寫真產圖機」。"; pollTimer = setTimeout(poll, 5000); });
+}
+
+// ---------- 相簿 ----------
+function loadImages() { return api("/api/images").then((j) => { S.images = j.images; renderGallery(); }).catch(() => {}); }
+// 批次刪除（2026-12-06 C6）：只刪電腦上的，原圖移到資源回收筒；雲端硬碟只在 Colab 開機時才有掛載，本機刪不到
+S.sel = null;  // null＝一般模式；Set＝選取模式
+function setSelMode(on) {
+  S.sel = on ? new Set() : null;
+  $("gallery").classList.toggle("sel", on);
+  $("selBar").classList.toggle("hide", !on); $("galTools").classList.toggle("hide", on);
+  renderGallery();
+}
+function updateSel() { $("nSel").textContent = S.sel ? S.sel.size : 0; $("bSelDel").disabled = !S.sel || !S.sel.size; }
+function renderGallery() {
+  const g = $("gallery"); g.innerHTML = "";
+  if (S.sel) { const have = new Set(S.images.map((x) => x.id)); for (const id of [...S.sel]) if (!have.has(id)) S.sel.delete(id); }
+  for (const im of S.images.slice(0, S.shown)) {
+    const t = el("div", "tile");
+    const box = el("div", "imgbox"); box.style.aspectRatio = `${im.width}/${im.height}`;
+    const img = el("img"); img.loading = "lazy"; img.src = `/thumb/${im.id}`; img.alt = im.prompt;
+    const pick = el("span", "pick", "✓");
+    box.append(img, pick);
+    if (S.sel && S.sel.has(im.id)) t.classList.add("picked");
+    box.onclick = () => {
+      if (S.sel) {
+        if (S.sel.has(im.id)) S.sel.delete(im.id); else S.sel.add(im.id);
+        t.classList.toggle("picked", S.sel.has(im.id)); updateSel(); return;
+      }
+      $("lbImg").src = `/img/${im.id}`; $("lb").classList.add("on");
+    };
+    t.appendChild(box);
+    const meta = el("div", "meta");
+    meta.appendChild(el("span", "m", im.model_label || im.model)); meta.append(`　${im.aspect}　${im.created_text.slice(5, 16)}`);
+    const pr = el("div", "pr", im.prompt); pr.title = "點一下展開"; pr.onclick = () => pr.classList.toggle("open"); meta.appendChild(pr);
+    const acts = el("div", "acts");
+    const again = el("button", "", "再產一次"); again.type = "button";
+    again.onclick = () => { $("prompt").value = im.prompt; $("prompt").dispatchEvent(new Event("input")); window.scrollTo({ top: 0, behavior: "smooth" }); toast("已填入提示詞，按「開始產圖」"); };
+    const copy = el("button", "", "複製提示詞"); copy.type = "button";
+    copy.onclick = () => navigator.clipboard.writeText(im.prompt).then(() => toast("已複製"));
+    const dl = el("a", "", "下載"); dl.href = `/img/${im.id}?dl=1`;
+    const del = el("button", "del", "刪除"); del.type = "button"; del.title = "移到電腦的資源回收筒";
+    del.onclick = () => {
+      if (!confirm("從相簿刪除這張？\n\n電腦裡的原圖會移到資源回收筒，刪錯可以從回收筒還原。" + (im.drive ? "\n雲端硬碟裡的那份不會刪，要刪請到雲端硬碟「AI產圖」資料夾。" : ""))) return;
+      api("/api/images/delete", { ids: [im.id] }).then((j) => {
+        toast(j.failed ? "刪除失敗，可能檔案正在被其他程式開啟" : "已刪除，原圖在資源回收筒");
+        S.imgCount = -1; poll();
+      }).catch((e) => toast(e.message));
+    };
+    acts.append(again, copy, dl, del);
+    if (im.drive) acts.appendChild(el("span", "", "雲端已存"));
+    meta.appendChild(acts);
+    t.appendChild(meta); g.appendChild(t);
+  }
+  $("bMore").classList.toggle("hide", S.images.length <= S.shown);
+  updateSel();
+}
+$("bMore").onclick = () => { S.shown += 60; renderGallery(); };
+$("bSel").onclick = () => setSelMode(true);
+$("bSelCancel").onclick = () => setSelMode(false);
+$("bSelAll").onclick = () => { for (const im of S.images.slice(0, S.shown)) S.sel.add(im.id); renderGallery(); };
+$("bSelDel").onclick = () => {
+  const ids = [...S.sel]; if (!ids.length) return;
+  const onDrive = S.images.filter((x) => S.sel.has(x.id) && x.drive).length;
+  if (!confirm(`從相簿刪除選取的 ${ids.length} 張？\n\n電腦裡的原圖會移到資源回收筒，刪錯可以從回收筒還原。`
+    + (onDrive ? `\n其中 ${onDrive} 張在雲端硬碟也有一份，那份不會刪，要刪請到雲端硬碟「AI產圖」資料夾。` : ""))) return;
+  $("bSelDel").disabled = true;
+  const chunks = []; for (let i = 0; i < ids.length; i += 500) chunks.push(ids.slice(i, i + 500));  // 伺服器一次最多 500 張
+  chunks.reduce((p, c) => p.then((acc) => api("/api/images/delete", { ids: c })
+    .then((j) => ({ removed: acc.removed + j.removed, failed: acc.failed + j.failed }))), Promise.resolve({ removed: 0, failed: 0 }))
+    .then((r) => {
+      toast(`已刪除 ${r.removed} 張，原圖在資源回收筒` + (r.failed ? `；${r.failed} 張刪除失敗，可能檔案正在被其他程式開啟` : ""));
+      setSelMode(false); S.imgCount = -1; poll();
+    })
+    .catch((e) => { toast(e.message); updateSel(); });
+};
+$("lb").onclick = () => $("lb").classList.remove("on");
+$("bFolder").onclick = () => api("/api/open_folder", {});
+
+// ---------- 控制 ----------
+function doInterrupt(all) {
+  const st = S.status; const left = st ? st.jobs.filter((j) => j.status === "queued").length : 0;
+  const msg = all
+    ? "全部停止：中斷正在產的這組" + (left ? `，並取消排隊中的 ${left} 組` : "") + "？已做好的圖會保留，Colab 機器先不關。"
+    : "只中斷正在產的這組？" + (left ? `排隊中的 ${left} 組會接著做。` : "") + "已做好的圖會保留。";
+  if (!confirm(msg)) return;
+  $("bInt").disabled = true; $("bIntAll").disabled = true;
+  api("/api/interrupt", { all }).then((j) => {
+    toast((j.interrupting ? "已送出中斷，約幾秒到十幾秒停下" : "目前沒有正在產的組") + (j.canceled ? `；取消 ${j.canceled} 組排隊` : ""));
+    poll();
+  }).catch((e) => toast(e.message));
+}
+$("bInt").onclick = () => doInterrupt(false);
+$("bIntAll").onclick = () => doInterrupt(true);
+$("bCancel").onclick = () => api("/api/cancel", {}).then((j) => { toast(`取消 ${j.canceled} 組`); poll(); });
+$("bStop").onclick = () => {
+  const st = S.status; const left = st ? st.jobs.filter((j) => j.status === "queued").length : 0;
+  const booting = st && st.phase === "starting";
+  const msg = booting
+    ? `放棄開機？會停止申請 Colab 機器，目前這組${left ? `和排隊的 ${left} 組` : ""}一起取消。`
+    : (left ? `還有 ${left} 組在排隊，會一起取消。目前這組做完後關閉 Colab？` : "關閉 Colab 機器？（之後再產圖會重新開機與建置）");
+  if (!confirm(msg)) return;
+  api("/api/machine/stop", {}).then(poll);
+};
+$("bQuit").onclick = () => {
+  const st = S.status; const busy = st && (st.machine || st.queue.active);
+  if (busy && !confirm("會取消還沒做的提示詞、立即關閉 Colab，然後結束程式。確定？")) return;
+  api("/api/quit", { force: true }).then(() => { toast("程式結束中，可以關掉這個分頁"); poll(); });
+};
+
+// ---------- 心跳：網頁關掉約 2 分鐘後程式自動結束 ----------
+function ping() { api("/api/ping", {}).catch(() => {}); }
+setInterval(ping, 15000);
+window.addEventListener("pagehide", () => { fetch("/api/bye", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-TC": "1" }, body: "{}" }).catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { ping(); poll(); } });
+
+ping();
+loadSettings().then(() => { loadHistory(); poll(); }).catch((e) => toast(e.message));
+</script>
+</body>
+</html>
